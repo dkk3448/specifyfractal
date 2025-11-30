@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SVD Fractal Manipulator</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --panel: #f7f7f9;
+            --accent: #1f6feb;
+            --muted: #666;
+            --card-border: #e3e6ea;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            background: var(--bg);
+            color: #111;
+            padding: 0.75rem;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin: 0 0 0.25rem 0;
+        }
+        .desc {
+            color: var(--muted);
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+        }
+        .main-container {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            height: calc(100vh - 8rem); 
+            align-items: flex-start;
+        }
+        .left-panel {
+            flex: 1.7; 
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        .right-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            min-width: 300px;
+            gap: 1.5rem; 
+        }
+        .fractal-section {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+            border-radius: 6px;
+            padding: 0.75rem;
+            margin-top: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+        .matrix-input-section {
+            background: var(--bg);
+            border-radius: 6px;
+            padding: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        .matrix-row {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+        .card {
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 0.5rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .card canvas {
+            width: 100%;
+            height: 100%; 
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            display: block;
+            cursor: pointer;
+        }
+        .canvas-wrapper {
+             aspect-ratio: 1 / 1;
+             width: 100%;
+             margin-bottom: 5px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.25rem;
+        }
+        .card-title {
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .instructions {
+            margin-top: 0.25rem;
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+        .controls {
+            margin-top: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .reset-btn, .import-btn, .copy-btn {
+            background: #222;
+            color: white;
+            padding: 0.5rem 0.75rem;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .import-btn {
+            background: var(--accent);
+        }
+        .copy-btn {
+            background: #28a745;
+        }
+        #fractalCanvas {
+            border: 1px solid #ccc;
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 4px;
+        }
+        .status {
+            margin-top: 0.25rem;
+            padding: 0.6rem 0.8rem;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.85rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            max-width: 300px;
+            z-index: 100;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .status.visible {
+            opacity: 1;
+        }
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+            border: 1px solid #d6e9c6;
+        }
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+            border: 1px solid #ebccd1;
+        }
+        textarea {
+            width: 100%;
+            height: 70px;
+            padding: 0.4rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            resize: vertical;
+            margin-bottom: 0.4rem;
+        }
+        .section-title {
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            font-size: 1rem;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.4rem;
+            position: relative;
+        }
+        .section-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .control {
+            display: flex;
+            gap: 0.2rem;
+            align-items: center;
+            font-size: 0.7rem;
+        }
+        input[type="number"] {
+            width: 65px; 
+            padding: 0.25rem;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 0.7rem;
+        }
+        input[type="color"] {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background-color: transparent;
+            border: none;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border-radius: 50%;
+            border: 1px solid #ccc;
+        }
+        input[type="color"]::-moz-color-swatch {
+            border-radius: 50%;
+            border: 1px solid #ccc;
+        }
+        .input-controls {
+            margin-top: auto;
+            padding-top: 0.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .sigma-controls {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+        }
+        .sigma-control {
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+        .matrix-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .fractal-canvas-wrapper {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            position: relative;
+        }
+        .center-controls {
+            margin-top: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+        .center-control {
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+        .translation-point {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 0 3px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+        .translation-point.m1 {
+            background-color: #000000;
+        }
+        .translation-point.m2 {
+            background-color: #1f6feb;
+        }
+        .translation-point.active {
+            box-shadow: 0 0 0 2px #ff9900;
+        }
+        .timeline-section {
+            background: var(--bg);
+            border-radius: 6px;
+            padding: 0.75rem;
+            margin-top: 0.75rem;
+        }
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .timeline-title {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .timeline-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .timeline-btn {
+            background: #222;
+            color: white;
+            padding: 0.5rem 0.75rem;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .timeline-btn.save {
+            background: var(--accent);
+        }
+        .timeline-btn.clear {
+            background: #dc3545;
+        }
+        .timeline-scrubber {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .timeline-slider {
+            flex-grow: 1;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #e9ecef;
+            border-radius: 4px;
+            outline: none;
+        }
+        .timeline-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+        .timeline-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: none;
+        }
+        .timeline-index {
+            font-size: 0.7rem;
+            color: var(--muted);
+            min-width: 60px;
+            text-align: center;
+        }
+        .timeline-snapshots {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+        .timeline-snapshot {
+            position: relative;
+            flex-shrink: 0;
+            width: 80px;
+            height: 80px;
+            border-radius: 4px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .timeline-snapshot canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .timeline-snapshot.active {
+            border-color: var(--accent);
+        }
+        .timeline-snapshot-index {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            font-size: 0.6rem;
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+        .timeline-empty {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.8rem;
+            padding: 1rem;
+        }
+        .zoom-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .zoom-slider {
+            -webkit-appearance: slider-vertical;
+            appearance: slider-vertical;
+            width: 8px;
+            height: 120px;
+            padding: 0;
+            margin: 0;
+        }
+        .zoom-value {
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+        .canvas-zoom-container {
+            display: flex;
+            gap: 0.5rem;
+            align-items: flex-start;
+        }
+        .canvas-container {
+            flex-grow: 1;
+        }
+        .u-controls.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .u-card.disabled canvas {
+            opacity: 0.5;
+            filter: grayscale(70%);
+            cursor: not-allowed;
+        }
+        .timeline-pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .timeline-pagination-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+        .timeline-pagination-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .timeline-pagination-info {
+            font-size: 0.7rem;
+            color: var(--muted);
+            min-width: 100px;
+            text-align: center;
+        }
+        .coordinate-label {
+            position: absolute;
+            font-size: 0.6rem;
+            color: #666;
+            background: rgba(255,255,255,0.8);
+            padding: 1px 3px;
+            border-radius: 2px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <div class="left-panel">
+        <div class="fractal-section">
+            <div class="section-header">
+                <h2 class="section-title">Canvas</h2>
+                <div id="statusMessage" class="status"></div>
+            </div>
+            <div class="canvas-zoom-container">
+                <div class="canvas-container">
+                    <div class="fractal-canvas-wrapper">
+                        <canvas id="fractalCanvas"></canvas>
+                    </div>
+                </div>
+                <div class="zoom-controls">
+                    <input type="range" min="1" max="20" value="3" class="zoom-slider" id="zoomSlider" orient="vertical">
+                    <div class="zoom-value" id="zoomValue">3x</div>
+                </div>
+            </div>
+        </div>
+        <div class="matrix-input-section">
+            <div class="section-header">
+                <h2 class="section-title">Matrix Input | Format - [[a,b,tx],[c,d,ty]], [[a,b,tx],[c,d,ty]]]</h2>
+                <div class="section-controls">
+                    <button class="import-btn" id="importBtn">Paste Matrix</button>
+                    <button class="copy-btn" id="copyBtn">Copy Matrix</button>
+                    <div class="control">
+                        <label for="fractal-points">Points:</label>
+                        <input id="fractal-points" type="number" min="1000" max="100000" step="1000" value="100000" />
+                    </div>
+                    <div class="control">
+                        <label for="m1-fractal-colour">T1:</label>
+                        <input type="color" id="m1-fractal-colour" value="#000000">
+                    </div>
+                    <div class="control">
+                        <label for="m2-fractal-colour">T2:</label>
+                        <input type="color" id="m2-fractal-colour" value="#1f6feb">
+                    </div>
+                </div>
+            </div>
+            <textarea id="matrixInput">[[[0.5, -0.5, 0], [0.5, 0.5, 0]], [[-0.5, -0.5, 1], [0.5, -0.5, 0]]]</textarea>
+        </div>
+    </div>
+    <div class="right-panel">
+        <div>
+            <div class="section-header">
+                <div class="section-title">Transformation 1 - U · Σ · Vᵀ</div>
+                <div class="matrix-controls">
+                    <div class="control">
+                        <label for="m1-colour">Colour:</label>
+                        <input type="color" id="m1-colour" value="#000000">
+                    </div>
+                    <button class="reset-btn" id="m1-reset">Reset M1</button>
+                </div>
+            </div>
+            <div class="matrix-row">
+                <div class="card u-card" data-tile="m1-u" id="m1-u-card">
+                    <div class="card-header">
+                        <div class="card-title">U (rotate)</div>
+                    </div>
+                    <div class="canvas-wrapper"><canvas id="m1-u-canvas"></canvas></div>
+                    <div class="input-controls u-controls" id="m1-u-controls">
+                        <div class="input-row">
+                            <label>Angle:</label>
+                            <input id="m1-u-angle" type="number" min="-360" max="360" step="1" value="0" />
+                        </div>
+                    </div>
+                </div>
+                <div class="card" data-tile="m1-sigma">
+                    <div class="card-header">
+                        <div class="card-title">Σ (scale)</div>
+                    </div>
+                    <div class="canvas-wrapper"><canvas id="m1-sigma-canvas"></canvas></div>
+                    <div class="input-controls">
+                        <div class="sigma-controls">
+                            <div class="sigma-control">
+                                <label>σ₁:</label>
+                                <input id="m1-s1" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                            </div>
+                            <div class="sigma-control">
+                                <label>σ₂:</label>
+                                <input id="m1-s2" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" data-tile="m1-vt">
+                    <div class="card-header">
+                        <div class="card-title">Vᵀ (rotate)</div>
+                    </div>
+                    <div class="canvas-wrapper"><canvas id="m1-vt-canvas"></canvas></div>
+                    <div class="input-controls">
+                        <div class="input-row">
+                            <label>Angle:</label>
+                            <input id="m1-vt-angle" type="number" min="-360" max="360" step="1" value="0" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="center-controls">
+                <div class="center-control">
+                    <label for="m1-tx">tx:</label>
+                    <input id="m1-tx" type="number" min="-10" max="10" step="0.5" value="-0.5" />
+                </div>
+                <div class="center-control">
+                    <label for="m1-ty">ty:</label>
+                    <input id="m1-ty" type="number" min="-10" max="10" step="0.5" value="0" />
+                </div>
+            </div>
+        </div>
+        <div>
+            <div class="section-header">
+                <div class="section-title">Transformation 2 -  U · Σ · Vᵀ</div>
+                <div class="matrix-controls">
+                    <div class="control">
+                        <label for="m2-colour">Colour:</label>
+                        <input type="color" id="m2-colour" value="#1f6feb">
+                    </div>
+                    <button class="reset-btn" id="m2-reset">Reset M2</button>
+                </div>
+            </div>
+            <div class="matrix-row">
+                <div class="card u-card" data-tile="m2-u" id="m2-u-card">
+                    <div class="card-header">
+                        <div class="card-title">U (rotate)</div>
+                    </div>
+                    <div class="canvas-wrapper"><canvas id="m2-u-canvas"></canvas></div>
+                    <div class="input-controls u-controls" id="m2-u-controls">
+                        <div class="input-row">
+                            <label>Angle:</label>
+                            <input id="m2-u-angle" type="number" min="-360" max="360" step="1" value="0" />
+                        </div>
+                    </div>
+                </div>
+                <div class="card" data-tile="m2-sigma">
+                    <div class="card-header">
+                        <div class="card-title">Σ (scale)</div>
+                    </div>
+                    <div class="canvas-wrapper"><canvas id="m2-sigma-canvas"></canvas></div>
+                    <div class="input-controls">
+                        <div class="sigma-controls">
+                            <div class="sigma-control">
+                                <label>σ₁:</label>
+                                <input id="m2-s1" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                            </div>
+                            <div class="sigma-control">
+                                <label>σ₂:</label>
+                                <input id="m2-s2" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" data-tile="m2-vt">
+                    <div class="card-header">
+                        <div class="card-title">Vᵀ (rotate)</div>
+                    </div>
+                    <div class="canvas-wrapper"><canvas id="m2-vt-canvas"></canvas></div>
+                    <div class="input-controls">
+                        <div class="input-row">
+                            <label>Angle:</label>
+                            <input id="m2-vt-angle" type="number" min="-360" max="360" step="1" value="0" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="center-controls">
+                <div class="center-control">
+                    <label for="m2-tx">tx:</label>
+                    <input id="m2-tx" type="number" min="-10" max="10" step="0.5" value="0.5" />
+                </div>
+                <div class="center-control">
+                    <label for="m2-ty">ty:</label>
+                    <input id="m2-ty" type="number" min="-10" max="10" step="0.5" value="0" />
+                </div>
+            </div>
+        </div>
+        <div class="timeline-section">
+            <div class="timeline-header">
+                <div class="timeline-title">Historical snapshots</div>
+                <div class="timeline-controls">
+                    <button class="timeline-btn clear" id="clearTimeline">Clear</button>
+                </div>
+            </div>
+            <div class="timeline-scrubber">
+                <input type="range" min="0" max="0" value="0" class="timeline-slider" id="timelineSlider">
+                <div class="timeline-index" id="timelineIndex">0 / 0</div>
+            </div>
+            <div class="timeline-snapshots" id="timelineSnapshots">
+            </div>
+            <div class="timeline-pagination" id="timelinePagination">
+                <button class="timeline-pagination-btn" id="timelinePrevBtn" disabled>←</button>
+                <div class="timeline-pagination-info" id="timelinePaginationInfo">Page 1 of 1</div>
+                <button class="timeline-pagination-btn" id="timelineNextBtn" disabled>→</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+const MAX_SIGMA = 0.9999;
+const SIGMA_PRECISION = 4; 
+const SNAPSHOTS_PER_PAGE = 10;
+let zoomLevel = 10;
+let fractalRegion = [-10, -10, 10, 10]; 
+let translationPoints = {
+    m1: { x: -0.5, y: 0, element: null },
+    m2: { x: 0.5, y: 0, element: null }
+};
+let isDraggingTranslationPoint = false;
+let draggedPoint = null;
+let timelineSnapshots = [];
+let currentSnapshotIndex = -1;
+let currentSnapshotPage = 0;
+function deg2rad(d){return d*Math.PI/180;}
+function rad2deg(r){return r*180/Math.PI;}
+function cos(d){return Math.cos(d);}
+function sin(d){return Math.sin(d);}
+function makeCircle(n){
+    const pts = [];
+    for(let i=0;i<n;i++){
+        const t = (i / n) * Math.PI*2;
+        pts.push([Math.cos(t), Math.sin(t)]);
+    }
+    return pts;
+}
+function applyMat2x2(mat, pts){
+    const out = new Array(pts.length);
+    for(let i=0;i<pts.length;i++){
+        const x = pts[i][0], y = pts[i][1];
+        out[i] = [
+            mat[0][0]*x + mat[0][1]*y,
+            mat[1][0]*x + mat[1][1]*y
+        ];
+    }
+    return out;
+}
+function applyMatVec(mat, v){
+    return [ mat[0][0]*v[0] + mat[0][1]*v[1], mat[1][0]*v[0] + mat[1][1]*v[1] ];
+}
+function scaleSigma(s1,s2, pts){
+    const out = new Array(pts.length);
+    for(let i=0;i<pts.length;i++){
+        out[i] = [s1*pts[i][0], s2*pts[i][1]];
+    }
+    return out;
+}
+function bbox(pts){
+    if(pts.length===0) return [0,0,1,1];
+    let minX=pts[0][0], minY=pts[0][1], maxX=minX, maxY=minY;
+    for(let i=1;i<pts.length;i++){
+        const x=pts[i][0], y=pts[i][1];
+        if(x<minX) minX=x;
+        if(y<minY) minY=y;
+        if(x>maxX) maxX=x;
+        if(y>maxY) maxY=y;
+    }
+    return [minX,minY,maxX,maxY];
+}
+function drawCoordinateAxes(ctx, w, h, cx, cy, S, rotationAngle = 0) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rotationAngle !== 0) {
+        ctx.rotate(-rotationAngle);
+    }
+    ctx.strokeStyle = '#666';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(-w/2, 0);
+    ctx.lineTo(w/2, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -h/2);
+    ctx.lineTo(0, h/2);
+    ctx.stroke();
+    ctx.fillStyle = '#666';
+    ctx.font = '10px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('x', w/2 - 10, 5);
+    ctx.save();
+    ctx.rotate(Math.PI/2);
+    ctx.fillText('y', h/2 - 10, 5);
+    ctx.restore();
+    if (rotationAngle !== 0) {
+        const angleDeg = rad2deg(rotationAngle);
+        ctx.fillStyle = '#ff4500';
+        ctx.font = '9px Arial';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${angleDeg.toFixed(0)}°`, 5, -5);
+    }
+    ctx.restore();
+}
+function drawOnCanvas(canvas, points, options={}){
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = options.bg || '#ffffff';
+    ctx.fillRect(0,0,w,h);
+    const bb = bbox(points);
+    const pad = 0.12 * Math.max(bb[2]-bb[0], bb[3]-bb[1], 1);
+    const minX = bb[0]-pad, minY=bb[1]-pad, maxX=bb[2]+pad, maxY=bb[3]+pad;
+    const worldWidth = maxX - minX;
+    const worldHeight = maxY - minY;
+    const scaleX = (w-20) / worldWidth;
+    const scaleY = (h-20) / worldHeight;
+    const S = Math.min(scaleX, scaleY);
+    const cx = (w - worldWidth * S) / 2 - minX * S;
+    const cy = (h + worldHeight * S) / 2 + minY * S;
+    if (options.rotationAngle !== undefined) {
+        drawCoordinateAxes(ctx, w, h, cx, cy, S, options.rotationAngle);
+    } else {
+        drawCoordinateAxes(ctx, w, h, cx, cy, S, 0);
+    }
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ddd';
+    const y0 = cy;
+    ctx.beginPath();
+    ctx.moveTo(0, y0);
+    ctx.lineTo(w, y0);
+    ctx.stroke();
+    const x0 = cx;
+    ctx.beginPath();
+    ctx.moveTo(x0, 0);
+    ctx.lineTo(x0, h);
+    ctx.stroke();
+    ctx.fillStyle = '#666';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.lineWidth = options.strokeWidth || 2;
+    ctx.strokeStyle = options.stroke || '#000';
+    ctx.fillStyle = options.fill || 'rgba(0,0,0,0.02)';
+    ctx.beginPath();
+    for(let i=0;i<points.length;i++){
+        const p = points[i];
+        const px = cx + p[0]*S;
+        const py = cy - p[1]*S;
+        if(i===0) ctx.moveTo(px,py);
+        else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (options.lineFromCenterTo) {
+      ctx.save();
+      ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = options.stroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      const p = options.lineFromCenterTo;
+      const px = cx + p[0]*S;
+      const py = cy - p[1]*S;
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (options.sigmaLines) {
+        ctx.save();
+        options.sigmaLines.forEach(line => {
+            ctx.strokeStyle = line.color;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            const px = cx + line.point[0]*S;
+            const py = cy - line.point[1]*S;
+            ctx.lineTo(px, py);
+            ctx.stroke();
+        });
+        ctx.restore();
+    }
+    ctx.fillStyle = options.dots || '#000';
+    for(let i=0;i<points.length;i+=Math.max(1,Math.floor(points.length/80))){
+        const p = points[i];
+        const px = cx + p[0]*S;
+        const py = cy - p[1]*S;
+        ctx.fillRect(px-1, py-1, 2, 2);
+    }
+    ctx.restore();
+}
+function $(id){return document.getElementById(id);}
+function rotationMatrix(thetaDeg){
+    const r = deg2rad(thetaDeg);
+    return [[cos(r), -sin(r)],[sin(r), cos(r)]];
+}
+function svd2x2(A) {
+    const a = A[0][0], b = A[0][1], c = A[1][0], d = A[1][1];
+    const S = [[a*a + c*c, a*b + c*d], [a*b + c*d, b*b + d*d]];
+    const trace = S[0][0] + S[1][1];
+    const det = S[0][0]*S[1][1] - S[0][1]*S[1][0];
+    const lambda1 = (trace + Math.sqrt(Math.max(0, trace*trace - 4*det))) / 2;
+    const lambda2 = (trace - Math.sqrt(Math.max(0, trace*trace - 4*det))) / 2;
+    const sigma1 = Math.sqrt(lambda1);
+    const sigma2 = Math.sqrt(lambda2);
+    let V = [[1, 0], [0, 1]];
+    if (Math.abs(S[0][1]) > 1e-10) {
+        const angle = 0.5 * Math.atan2(2*S[0][1], S[0][0] - S[1][1]);
+        V = [[Math.cos(angle), -Math.sin(angle)], [Math.sin(angle), Math.cos(angle)]];
+    }
+    const U = [
+        [(a*V[0][0] + b*V[0][1]) / sigma1, (a*V[1][0] + b*V[1][1]) / sigma2],
+        [(c*V[0][0] + d*V[0][1]) / sigma1, (c*V[1][0] + d*V[1][1]) / sigma2]
+    ];
+    const detU = U[0][0]*U[1][1] - U[0][1]*U[1][0];
+    if (detU < 0) {
+        U[0][1] = -U[0][1];
+        U[1][1] = -U[1][1];
+        V[0][1] = -V[0][1];
+        V[1][1] = -V[1][1];
+    }
+    const uAngle = Math.atan2(U[1][0], U[0][0]);
+    const vAngle = Math.atan2(V[1][0], V[0][0]);
+    return { U, Sigma: [sigma1, sigma2], V, uAngle: rad2deg(uAngle), vAngle: rad2deg(vAngle) };
+}
+function getCurrentMatrices() {
+    const s1_1 = Math.min(MAX_SIGMA, parseFloat($('m1-s1').value));
+    const s2_1 = Math.min(MAX_SIGMA, parseFloat($('m1-s2').value));
+    const vt1 = rotationMatrix(parseFloat($('m1-vt-angle').value));
+    const u1 = rotationMatrix(parseFloat($('m1-u-angle').value));
+    const tx1 = translationPoints.m1.x;
+    const ty1 = translationPoints.m1.y;
+    const m1 = [
+        [u1[0][0]*s1_1*vt1[0][0]+u1[0][1]*s2_1*vt1[1][0], u1[0][0]*s1_1*vt1[0][1]+u1[0][1]*s2_1*vt1[1][1], tx1],
+        [u1[1][0]*s1_1*vt1[0][0]+u1[1][1]*s2_1*vt1[1][0], u1[1][0]*s1_1*vt1[0][1]+u1[1][1]*s2_1*vt1[1][1], ty1]
+    ];
+    const s1_2 = Math.min(MAX_SIGMA, parseFloat($('m2-s1').value));
+    const s2_2 = Math.min(MAX_SIGMA, parseFloat($('m2-s2').value));
+    const vt2 = rotationMatrix(parseFloat($('m2-vt-angle').value));
+    const u2 = rotationMatrix(parseFloat($('m2-u-angle').value));
+    const tx2 = translationPoints.m2.x;
+    const ty2 = translationPoints.m2.y;
+    const m2 = [
+        [u2[0][0]*s1_2*vt2[0][0]+u2[0][1]*s2_2*vt2[1][0], u2[0][0]*s1_2*vt2[0][1]+u2[0][1]*s2_2*vt2[1][1], tx2],
+        [u2[1][0]*s1_2*vt2[0][0]+u2[1][1]*s2_2*vt2[1][0], u2[1][0]*s1_2*vt2[0][1]+u2[1][1]*s2_2*vt2[1][1], ty2]
+    ];
+    return [m1, m2];
+}
+function iterateIFS(ws, n_iter) {
+    const dets = ws.map(w => w[0][0] * w[1][1] - w[0][1] * w[1][0]);
+    const ps = ws.map((_, i) => Math.abs(dets[i]));
+    const total_sum = ps.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < ws.length; i++) {
+        ps[i] /= total_sum;
+    }
+    for (let i = 1; i < ws.length; i++) {
+        ps[i] += ps[i-1];
+    }
+    let x = 0, y = 0;
+    const coords = [];
+    for (let i = 0; i < n_iter; i++) {
+        const r = Math.random();
+        let k;
+        for (k = 0; k < ps.length; k++) {
+            if (r < ps[k]) break;
+        }
+        const w = ws[k];
+        const xt = x;
+        x = w[0][0] * xt + w[0][1] * y + w[0][2];
+        y = w[1][0] * xt + w[1][1] * y + w[1][2];
+        coords.push({point: [x,y], transformIndex: k});
+    }
+    return coords;
+}
+function getFractalRegion() {
+    const baseRegion = [-10, -10, 10, 10]; 
+    const zoomFactor = 1 / zoomLevel;
+    const centerX = (translationPoints.m1.x + translationPoints.m2.x) / 2;
+    const centerY = (translationPoints.m1.y + translationPoints.m2.y) / 2;
+    const width = (baseRegion[2] - baseRegion[0]) * zoomFactor;
+    const height = (baseRegion[3] - baseRegion[1]) * zoomFactor;
+    return [
+        centerX - width/2,
+        centerY - height/2,
+        centerX + width/2,
+        centerY + height/2
+    ];
+}
+function drawCoordinateSystem(ctx, width, height, region, S, offsetX, offsetY) {
+    ctx.save();
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = 1;
+    const originY = offsetY + (0 - region[1]) * S;
+    ctx.beginPath();
+    ctx.moveTo(0, originY);
+    ctx.lineTo(width, originY);
+    ctx.stroke();
+    const originX = offsetX + (0 - region[0]) * S;
+    ctx.beginPath();
+    ctx.moveTo(originX, 0);
+    ctx.lineTo(originX, height);
+    ctx.stroke();
+    ctx.strokeStyle = '#c0c0c0';
+    ctx.lineWidth = 0.5;
+    for (let x = -10; x <= 10; x += 0.5) {
+        if (x === 0) continue;
+        const canvasX = offsetX + (x - region[0]) * S;
+        if (canvasX >= 0 && canvasX <= width) {
+            ctx.beginPath();
+            ctx.moveTo(canvasX, originY - 5);
+            ctx.lineTo(canvasX, originY + 5);
+            ctx.stroke();
+            ctx.fillStyle = '#666';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(x.toFixed(1), canvasX, originY + 15);
+        }
+    }
+    for (let y = -10; y <= 10; y += 0.5) {
+        if (y === 0) continue;
+        const canvasY = offsetY + (y - region[1]) * S;
+        if (canvasY >= 0 && canvasY <= height) {
+            ctx.beginPath();
+            ctx.moveTo(originX - 5, canvasY);
+            ctx.lineTo(originX + 5, canvasY);
+            ctx.stroke();
+            ctx.fillStyle = '#666';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(y.toFixed(1), originX - 8, canvasY + 3);
+        }
+    }
+    ctx.restore();
+}
+function drawPoints(pointsWithIndex) {
+    const canvas = $('fractalCanvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, width, height);
+    if (pointsWithIndex.length === 0) return;
+    const region = getFractalRegion();
+    const colour1 = $('m1-fractal-colour').value;
+    const colour2 = $('m2-fractal-colour').value;
+    const worldWidth = region[2] - region[0];
+    const worldHeight = region[3] - region[1];
+    const scaleX = width / worldWidth;
+    const scaleY = height / worldHeight;
+    const S = Math.min(scaleX, scaleY) * 0.9;
+    const offsetX = (width - worldWidth * S) / 2;
+    const offsetY = (height - worldHeight * S) / 2;
+    drawCoordinateSystem(ctx, width, height, region, S, offsetX, offsetY);
+    for (let i = 0; i < pointsWithIndex.length; i++) {
+        const item = pointsWithIndex[i];
+        ctx.fillStyle = item.transformIndex === 0 ? colour1 : colour2;
+        const x = Math.floor(offsetX + (item.point[0] - region[0]) * S);
+        const y = Math.floor(offsetY + (item.point[1] - region[1]) * S);
+        if (x >= 0 && x < width && y >= 0 && y < height) {
+            ctx.fillRect(x, y, 1, 1);
+        }
+    }
+    drawTranslationPoints(region, S, offsetX, offsetY);
+}
+function drawTranslationPoints(region, S, offsetX, offsetY) {
+    const wrapper = document.querySelector('.fractal-canvas-wrapper');
+    const existingPoints = wrapper.querySelectorAll('.translation-point');
+    existingPoints.forEach(point => point.remove());
+    const width = wrapper.clientWidth;
+    const height = wrapper.clientHeight;
+    const x1 = offsetX + (translationPoints.m1.x - region[0]) * S;
+    const y1 = offsetY + (translationPoints.m1.y - region[1]) * S;
+    const x2 = offsetX + (translationPoints.m2.x - region[0]) * S;
+    const y2 = offsetY + (translationPoints.m2.y - region[1]) * S;
+    const margin = 8;
+    const constrainedX1 = Math.max(margin, Math.min(width - margin, x1));
+    const constrainedY1 = Math.max(margin, Math.min(height - margin, y1));
+    const constrainedX2 = Math.max(margin, Math.min(width - margin, x2));
+    const constrainedY2 = Math.max(margin, Math.min(height - margin, y2));
+    const point1 = document.createElement('div');
+    point1.className = 'translation-point m1';
+    point1.style.left = `${constrainedX1}px`;
+    point1.style.top = `${constrainedY1}px`;
+    point1.dataset.matrix = 'm1';
+    const point2 = document.createElement('div');
+    point2.className = 'translation-point m2';
+    point2.style.left = `${constrainedX2}px`;
+    point2.style.top = `${constrainedY2}px`;
+    point2.dataset.matrix = 'm2';
+    [point1, point2].forEach(point => {
+        point.addEventListener('mousedown', startDraggingTranslationPoint);
+    });
+    wrapper.appendChild(point1);
+    wrapper.appendChild(point2);
+    translationPoints.m1.element = point1;
+    translationPoints.m2.element = point2;
+}
+function startDraggingTranslationPoint(e) {
+    isDraggingTranslationPoint = true;
+    draggedPoint = e.target;
+    draggedPoint.classList.add('active');
+    e.preventDefault();
+    document.addEventListener('mousemove', dragTranslationPoint);
+    document.addEventListener('mouseup', stopDraggingTranslationPoint);
+}
+function dragTranslationPoint(e) {
+    if (!isDraggingTranslationPoint || !draggedPoint) return;
+    const wrapper = document.querySelector('.fractal-canvas-wrapper');
+    const rect = wrapper.getBoundingClientRect();
+    const margin = 8;
+    const x = Math.max(margin, Math.min(rect.width - margin, e.clientX - rect.left));
+    const y = Math.max(margin, Math.min(rect.height - margin, e.clientY - rect.top));
+    draggedPoint.style.left = `${x}px`;
+    draggedPoint.style.top = `${y}px`;
+    updateTranslationFromPoint(draggedPoint, x, y, rect);
+}
+function stopDraggingTranslationPoint() {
+    isDraggingTranslationPoint = false;
+    if (draggedPoint) {
+        draggedPoint.classList.remove('active');
+    }
+    draggedPoint = null;
+    document.removeEventListener('mousemove', dragTranslationPoint);
+    document.removeEventListener('mouseup', stopDraggingTranslationPoint);
+    generateFractal();
+}
+function updateTranslationFromPoint(point, x, y, rect) {
+    const region = getFractalRegion();
+    const worldWidth = region[2] - region[0];
+    const worldHeight = region[3] - region[1];
+    const scaleX = rect.width / worldWidth;
+    const scaleY = rect.height / worldHeight;
+    const S = Math.min(scaleX, scaleY) * 0.9;
+    const offsetX = (rect.width - worldWidth * S) / 2;
+    const offsetY = (rect.height - worldHeight * S) / 2;
+    let tx = region[0] + (x - offsetX) / S;
+    let ty = region[1] + (y - offsetY) / S;
+    tx = Math.max(-10.0, Math.min(10.0, tx));
+    ty = Math.max(-10.0, Math.min(10.0, ty));
+    const matrix = point.dataset.matrix;
+    translationPoints[matrix].x = tx;
+    translationPoints[matrix].y = ty;
+    $(`${matrix}-tx`).value = tx.toFixed(4);
+    $(`${matrix}-ty`).value = ty.toFixed(4);
+}
+let fractalDebounceTimer;
+function generateFractal() {
+    clearTimeout(fractalDebounceTimer);
+    fractalDebounceTimer = setTimeout(() => {
+        try {
+            const matrices = getCurrentMatrices();
+            const nPoints = parseInt($('fractal-points').value) || 50000;
+            const points = iterateIFS(matrices, nPoints);
+            window.currentFractalPoints = points;
+            drawPoints(points);
+            saveSnapshot();
+            showStatus('Fractal updated', 'success');
+        } catch (error) {
+            showStatus(`Error: ${error.message}`, 'error');
+            console.error(error);
+        }
+    }, 100);
+}
+function showStatus(message, type) {
+    const statusMessage = $('statusMessage');
+    statusMessage.textContent = message;
+    statusMessage.className = 'status ' + type + ' visible';
+    setTimeout(() => {
+        statusMessage.className = 'status ' + type;
+    }, 2500);
+}
+function importMatrix() {
+    try {
+        const matrixText = $('matrixInput').value.trim();
+        const matrices = JSON.parse(matrixText);
+        const A1 = [[matrices[0][0][0], matrices[0][0][1]], [matrices[0][1][0], matrices[0][1][1]]];
+        const A2 = [[matrices[1][0][0], matrices[1][0][1]], [matrices[1][1][0], matrices[1][1][1]]];
+        const svd1 = svd2x2(A1);
+        const svd2 = svd2x2(A2);
+        updateMatrixControls('m1', svd1);
+        updateMatrixControls('m2', svd2);
+        translationPoints.m1.x = Math.max(-10.0, Math.min(10.0, matrices[0][0][2]));
+        translationPoints.m1.y = Math.max(-10.0, Math.min(10.0, matrices[0][1][2]));
+        translationPoints.m2.x = Math.max(-10.0, Math.min(10.0, matrices[1][0][2]));
+        translationPoints.m2.y = Math.max(-10.0, Math.min(10.0, matrices[1][1][2]));
+        $('m1-tx').value = translationPoints.m1.x;
+        $('m1-ty').value = translationPoints.m1.y;
+        $('m2-tx').value = translationPoints.m2.x;
+        $('m2-ty').value = translationPoints.m2.y;
+        checkSigmaValues('m1');
+        checkSigmaValues('m2');
+        generateFractal();
+        showStatus('Matrix imported successfully', 'success');
+    } catch (error) {
+        showStatus(`Error parsing matrix: ${error.message}`, 'error');
+    }
+}
+function copyMatrix() {
+    try {
+        const matrices = getCurrentMatrices();
+        const matrixText = JSON.stringify(matrices);
+        navigator.clipboard.writeText(matrixText).then(() => {
+            showStatus('Matrix copied to clipboard', 'success');
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            showStatus('Failed to copy matrix', 'error');
+        });
+    } catch (error) {
+        showStatus(`Error copying matrix: ${error.message}`, 'error');
+    }
+}
+function updateMatrixControls(prefix, svd) {
+    const vtAngleInput = $(`${prefix}-vt-angle`);
+    const uAngleInput = $(`${prefix}-u-angle`);
+    const s1Input = $(`${prefix}-s1`);
+    const s2Input = $(`${prefix}-s2`);
+    if (vtAngleInput && uAngleInput && s1Input && s2Input) {
+        vtAngleInput.value = svd.vAngle.toFixed(1);
+        uAngleInput.value = svd.uAngle.toFixed(1);
+        s1Input.value = Math.min(MAX_SIGMA, svd.Sigma[0]).toFixed(SIGMA_PRECISION);
+        s2Input.value = Math.min(MAX_SIGMA, svd.Sigma[1]).toFixed(SIGMA_PRECISION);
+        if (window[prefix.toUpperCase()]) {
+            window[prefix.toUpperCase()].scheduleDraw();
+        }
+    }
+}
+function checkSigmaValues(prefix) {
+    const s1 = parseFloat($(`${prefix}-s1`).value);
+    const s2 = parseFloat($(`${prefix}-s2`).value);
+    const uControls = $(`${prefix}-u-controls`);
+    const uCard = $(`${prefix}-u-card`);
+    if (Math.abs(s1 - s2) < 0.0001) {
+        uControls.classList.add('disabled');
+        uCard.classList.add('disabled');
+    } else {
+        uControls.classList.remove('disabled');
+        uCard.classList.remove('disabled');
+    }
+}
+function setupInteractiveCanvas(canvasId, type, updateCallback) {
+    const canvas = $(canvasId);
+    let isDragging = false, currentPoint = null;
+    let S, cx, cy; 
+    function updateTransform(points) {
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const bb = bbox(points);
+        const pad = 0.12 * Math.max(bb[2]-bb[0], bb[3]-bb[1], 1);
+        const minX = bb[0]-pad, minY=bb[1]-pad, maxX=bb[2]+pad, maxY=bb[3]+pad;
+        const worldWidth = maxX - minX;
+        const worldHeight = maxY - minY;
+        const scaleX = (w - 20) / worldWidth;
+        const scaleY = (h - 20) / worldHeight;
+        S = Math.min(scaleX, scaleY);
+        cx = (w - worldWidth * S) / 2 - minX * S;
+        cy = (h + worldHeight * S) / 2 + minY * S;
+    }
+    function getCanvasCoords(point) {
+        return { x: cx + point[0]*S, y: cy - point[1]*S };
+    }
+    function getMathCoords(canvasX, canvasY) {
+        const dpr = window.devicePixelRatio || 1;
+        return {
+            x: (canvasX * dpr - cx) / S,
+            y: (cy - canvasY * dpr) / S
+        };
+    }
+    function drawDraggablePoints(points, colours) {
+        const ctx = canvas.getContext('2d');
+        points.forEach((point, index) => {
+            const coords = getCanvasCoords(point);
+            ctx.fillStyle = colours[index];
+            ctx.beginPath();
+            ctx.arc(coords.x, coords.y, 6, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+    function isDisabled() {
+        if (type === 'rotation' && canvasId.includes('-u-canvas')) {
+            const prefix = canvasId.includes('m1') ? 'm1' : 'm2';
+            const uControls = $(`${prefix}-u-controls`);
+            return uControls.classList.contains('disabled');
+        }
+        return false;
+    }
+    canvas.addEventListener('mousedown', (e) => {
+        if (isDisabled()) return;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const x = (e.clientX - rect.left) * dpr;
+        const y = (e.clientY - rect.top) * dpr;
+        const clickRadius = 12; 
+        if (type === 'rotation') {
+            isDragging = true;
+            currentPoint = 'rotation';
+        } else if (type === 'sigma') {
+            const s1Input = $(canvasId.replace('-sigma-canvas', '-s1'));
+            const s2Input = $(canvasId.replace('-sigma-canvas', '-s2'));
+            if (!s1Input || !s2Input) {
+                console.error("Sigma inputs not found for canvas:", canvasId);
+                return;
+            }
+            const vtAngleInput = $(canvasId.replace('-sigma-canvas', '-vt-angle'));
+            const vtAngle = vtAngleInput ? parseFloat(vtAngleInput.value) : 0;
+            const vtAngleRad = deg2rad(vtAngle);
+            const s1 = parseFloat(s1Input.value);
+            const s2 = parseFloat(s2Input.value);
+            const sigma1Point = [
+                s1 * Math.cos(vtAngleRad),
+                s1 * Math.sin(vtAngleRad)
+            ];
+            const sigma2Point = [
+                -s2 * Math.sin(vtAngleRad),
+                s2 * Math.cos(vtAngleRad)
+            ];
+            const coords1 = getCanvasCoords(sigma1Point);
+            const coords2 = getCanvasCoords(sigma2Point);
+            const dist1 = Math.hypot(x - coords1.x, y - coords1.y);
+            const dist2 = Math.hypot(x - coords2.x, y - coords2.y);
+            if (dist1 < dist2 && dist1 < clickRadius) {
+                isDragging = true;
+                currentPoint = 'sigma1';
+            } else if (dist2 < dist1 && dist2 < clickRadius) {
+                isDragging = true;
+                currentPoint = 'sigma2';
+            }
+        }
+    });
+    canvas.addEventListener('mousemove', (e) => {
+        if (isDisabled() || !isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const mathCoords = getMathCoords(x, y);
+        if (type === 'rotation') {
+            const angleInput = $(canvasId.replace('-canvas', '-angle'));
+            const angleDeg = rad2deg(Math.atan2(mathCoords.y, mathCoords.x));
+            angleInput.value = Math.round(angleDeg);
+        } else if (type === 'sigma') {
+            const s1Input = $(canvasId.replace('-sigma-canvas', '-s1'));
+            const s2Input = $(canvasId.replace('-sigma-canvas', '-s2'));
+            if (!s1Input || !s2Input) return;
+            const vtAngleInput = $(canvasId.replace('-sigma-canvas', '-vt-angle'));
+            const vtAngle = vtAngleInput ? parseFloat(vtAngleInput.value) : 0;
+            const vtAngleRad = deg2rad(vtAngle);
+            if (currentPoint === 'sigma1') {
+                const projection = mathCoords.x * Math.cos(vtAngleRad) + mathCoords.y * Math.sin(vtAngleRad);
+                const s1 = Math.min(MAX_SIGMA, Math.max(0, Math.abs(projection)));
+                s1Input.value = s1.toFixed(SIGMA_PRECISION);
+            } else if (currentPoint === 'sigma2') {
+                const projection = -mathCoords.x * Math.sin(vtAngleRad) + mathCoords.y * Math.cos(vtAngleRad);
+                const s2 = Math.min(MAX_SIGMA, Math.max(0, Math.abs(projection)));
+                s2Input.value = s2.toFixed(SIGMA_PRECISION);
+            }
+            const prefix = canvasId.includes('m1') ? 'm1' : 'm2';
+            checkSigmaValues(prefix);
+        }
+        updateCallback();
+        generateFractal();
+    });
+    const stopDragging = () => { 
+        isDragging = false; 
+        currentPoint = null; 
+        if (type === 'sigma') {
+            const prefix = canvasId.includes('m1') ? 'm1' : 'm2';
+            checkSigmaValues(prefix);
+        }
+    };
+    canvas.addEventListener('mouseup', stopDragging);
+    canvas.addEventListener('mouseleave', stopDragging);
+    return { drawDraggablePoints, updateTransform, isDisabled };
+}
+function initMatrixControls(prefix){
+    const vtAngle = $(prefix + '-vt-angle');
+    const uAngle = $(prefix + '-u-angle');
+    const s1 = $(prefix + '-s1');
+    const s2 = $(prefix + '-s2');
+    const colourPicker = $(prefix + '-colour');
+    const txInput = $(prefix + '-tx');
+    const tyInput = $(prefix + '-ty');
+    const canvasVt = $(prefix + '-vt-canvas');
+    const canvasSigma = $(prefix + '-sigma-canvas');
+    const canvasU = $(prefix + '-u-canvas');
+    let basePoints = makeCircle(512);
+    const vtInteractive = setupInteractiveCanvas(prefix + '-vt-canvas', 'rotation', scheduleDraw);
+    const sigmaInteractive = setupInteractiveCanvas(prefix + '-sigma-canvas', 'sigma', scheduleDraw);
+    const uInteractive = setupInteractiveCanvas(prefix + '-u-canvas', 'rotation', scheduleDraw);
+    [vtAngle, uAngle, s1, s2, colourPicker, txInput, tyInput].forEach(el => {
+        el.addEventListener('input', () => {
+            if (el.id.includes('tx') || el.id.includes('ty')) {
+                const matrix = el.id.split('-')[0];
+                let tx = parseFloat($(`${matrix}-tx`).value);
+                let ty = parseFloat($(`${matrix}-ty`).value);
+                tx = Math.max(-10.0, Math.min(10.0, tx));
+                ty = Math.max(-10.0, Math.min(10.0, ty));
+                $(`${matrix}-tx`).value = tx;
+                $(`${matrix}-ty`).value = ty;
+                translationPoints[matrix].x = tx;
+                translationPoints[matrix].y = ty;
+            }
+            if (el.id.includes('s1') || el.id.includes('s2')) {
+                checkSigmaValues(prefix);
+            }
+            scheduleDraw();
+            generateFractal();
+        });
+    });
+    function draw(){
+        const mainColour = colourPicker.value;
+        const Vt = rotationMatrix(parseFloat(vtAngle.value));
+        const s1v = Math.min(MAX_SIGMA, parseFloat(s1.value));
+        const s2v = Math.min(MAX_SIGMA, parseFloat(s2.value));
+        const scaled = scaleSigma(s1v, s2v, basePoints);
+        const afterSigma = applyMat2x2(Vt, scaled);
+        const U = rotationMatrix(parseFloat(uAngle.value));
+        const finalPts = applyMat2x2(U, afterSigma);
+        const afterVt = applyMat2x2(Vt, basePoints);
+        vtInteractive.updateTransform(afterVt);
+        sigmaInteractive.updateTransform(afterSigma);
+        uInteractive.updateTransform(finalPts);
+        const sigmaVec1 = applyMatVec(Vt, [s1v, 0]);
+        const sigmaVec2 = applyMatVec(Vt, [0, s2v]);
+        const sigmaColour1 = '#ff4500'; 
+        const sigmaColour2 = '#1e90ff'; 
+        const sigmaLines = [
+            { point: sigmaVec1, color: sigmaColour1 },
+            { point: sigmaVec2, color: sigmaColour2 }
+        ];
+        drawOnCanvas(canvasVt, afterVt, {
+            stroke: mainColour, 
+            strokeWidth: 2, 
+            fill: mainColour+'0A', 
+            dots: mainColour, 
+            lineFromCenterTo: [Math.cos(deg2rad(parseFloat(vtAngle.value))), Math.sin(deg2rad(parseFloat(vtAngle.value)))]
+        });
+        vtInteractive.drawDraggablePoints([ [Math.cos(deg2rad(parseFloat(vtAngle.value))), Math.sin(deg2rad(parseFloat(vtAngle.value)))] ], [mainColour]);
+        drawOnCanvas(canvasSigma, afterSigma, {
+            stroke: mainColour, 
+            strokeWidth: 2, 
+            fill: mainColour+'0A', 
+            dots: mainColour,
+            sigmaLines: sigmaLines
+        });
+        sigmaInteractive.drawDraggablePoints([sigmaVec1, sigmaVec2], [sigmaColour1, sigmaColour2]);
+        const sigmaVec1_U = applyMatVec(U, sigmaVec1);
+        const sigmaVec2_U = applyMatVec(U, sigmaVec2);
+        const uMarker = sigmaVec1_U.slice();
+        const uSigmaLines = [
+            { point: sigmaVec1_U, color: sigmaColour1 },
+            { point: sigmaVec2_U, color: sigmaColour2 }
+        ];
+        const vtAngleRad = deg2rad(parseFloat(vtAngle.value));
+        drawOnCanvas(canvasU, finalPts, {
+            stroke: mainColour, 
+            strokeWidth: 2.5, 
+            fill: mainColour+'0A', 
+            dots: mainColour, 
+            lineFromCenterTo: uMarker,
+            sigmaLines: uSigmaLines,
+            rotationAngle: vtAngleRad
+        });
+        uInteractive.drawDraggablePoints([uMarker], [mainColour]);
+    }
+    let raf = null;
+    function scheduleDraw(){
+        if(raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(()=>{ draw(); raf=null; });
+    }
+    scheduleDraw();
+    checkSigmaValues(prefix);
+    return {
+        scheduleDraw,
+        setDefaults: function(){
+            vtAngle.value = 0;
+            uAngle.value = 0;
+            s1.value = 0.7000;
+            s2.value = 0.7000;
+            if (prefix === 'm1') {
+                translationPoints.m1.x = -0.5;
+                translationPoints.m1.y = 0;
+            } else {
+                translationPoints.m2.x = 0.5;
+                translationPoints.m2.y = 0;
+            }
+            txInput.value = translationPoints[prefix].x;
+            tyInput.value = translationPoints[prefix].y;
+            checkSigmaValues(prefix);
+            scheduleDraw();
+            generateFractal();
+        },
+        getState: function() {
+            return {
+                vtAngle: parseFloat(vtAngle.value),
+                uAngle: parseFloat(uAngle.value),
+                s1: parseFloat(s1.value),
+                s2: parseFloat(s2.value),
+                tx: translationPoints[prefix].x,
+                ty: translationPoints[prefix].y,
+                colour: colourPicker.value
+            };
+        },
+        setState: function(state) {
+            vtAngle.value = state.vtAngle;
+            uAngle.value = state.uAngle;
+            s1.value = state.s1;
+            s2.value = state.s2;
+            translationPoints[prefix].x = Math.max(-10.0, Math.min(10.0, state.tx));
+            translationPoints[prefix].y = Math.max(-10.0, Math.min(10.0, state.ty));
+            txInput.value = translationPoints[prefix].x;
+            tyInput.value = translationPoints[prefix].y;
+            colourPicker.value = state.colour;
+            checkSigmaValues(prefix);
+            scheduleDraw();
+            generateFractal();
+        }
+    };
+}
+function saveSnapshot() {
+    if (window.isLoadingSnapshot) return;
+    const matrices = getCurrentMatrices();
+    const m1State = window.M1.getState();
+    const m2State = window.M2.getState();
+    const snapshot = {
+        id: Date.now(),
+        timestamp: new Date().toLocaleTimeString(),
+        matrices: matrices,
+        m1State: m1State,
+        m2State: m2State,
+        fractalPoints: parseInt($('fractal-points').value),
+        m1FractalColour: $('m1-fractal-colour').value,
+        m2FractalColour: $('m2-fractal-colour').value
+    };
+    const lastSnapshot = timelineSnapshots[timelineSnapshots.length - 1];
+    const isDuplicate = lastSnapshot && 
+        JSON.stringify(snapshot.matrices) === JSON.stringify(lastSnapshot.matrices) &&
+        snapshot.fractalPoints === lastSnapshot.fractalPoints;
+    if (!isDuplicate) {
+        timelineSnapshots.push(snapshot);
+        currentSnapshotIndex = timelineSnapshots.length - 1;
+        updateTimelineUI();
+    }
+}
+function clearTimeline() {
+    timelineSnapshots = [];
+    currentSnapshotIndex = -1;
+    currentSnapshotPage = 0;
+    updateTimelineUI();
+    showStatus('Timeline cleared', 'success');
+}
+function updateTimelineUI() {
+    const slider = $('timelineSlider');
+    const indexDisplay = $('timelineIndex');
+    const snapshotsContainer = $('timelineSnapshots');
+    const paginationInfo = $('timelinePaginationInfo');
+    const prevBtn = $('timelinePrevBtn');
+    const nextBtn = $('timelineNextBtn');
+    slider.max = Math.max(0, timelineSnapshots.length - 1);
+    slider.value = currentSnapshotIndex;
+    indexDisplay.textContent = `${currentSnapshotIndex + 1} / ${timelineSnapshots.length}`;
+    snapshotsContainer.innerHTML = '';
+    if (timelineSnapshots.length === 0) {
+        snapshotsContainer.innerHTML = '<div class="timeline-empty">No snapshots yet. Modify parameters to see them here.</div>';
+        paginationInfo.textContent = 'Page 1 of 1';
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+    }
+    const totalPages = Math.ceil(timelineSnapshots.length / SNAPSHOTS_PER_PAGE);
+    const startIndex = currentSnapshotPage * SNAPSHOTS_PER_PAGE;
+    const endIndex = Math.min(startIndex + SNAPSHOTS_PER_PAGE, timelineSnapshots.length);
+    const currentPageSnapshots = timelineSnapshots.slice(startIndex, endIndex);
+    paginationInfo.textContent = `Page ${currentSnapshotPage + 1} of ${totalPages}`;
+    prevBtn.disabled = currentSnapshotPage === 0;
+    nextBtn.disabled = currentSnapshotPage === totalPages - 1;
+    currentPageSnapshots.forEach((snapshot, index) => {
+        const globalIndex = startIndex + index;
+        const snapshotElement = document.createElement('div');
+        snapshotElement.className = `timeline-snapshot ${globalIndex === currentSnapshotIndex ? 'active' : ''}`;
+        snapshotElement.dataset.index = globalIndex;
+        const canvas = document.createElement('canvas');
+        canvas.width = 80;
+        canvas.height = 80;
+        drawThumbnail(canvas, snapshot);
+        const indexBadge = document.createElement('div');
+        indexBadge.className = 'timeline-snapshot-index';
+        indexBadge.textContent = globalIndex + 1;
+        snapshotElement.appendChild(canvas);
+        snapshotElement.appendChild(indexBadge);
+        snapshotElement.addEventListener('click', () => {
+            loadSnapshot(globalIndex);
+        });
+        snapshotsContainer.appendChild(snapshotElement);
+    });
+}
+function drawThumbnail(canvas, snapshot) {
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, width, height);
+    const points = iterateIFS(snapshot.matrices, Math.min(snapshot.fractalPoints, 5000));
+    if (points.length === 0) return;
+    const region = [-10, -10, 10, 10];
+    const worldWidth = region[2] - region[0];
+    const worldHeight = region[3] - region[1];
+    const scaleX = (width - 4) / worldWidth;
+    const scaleY = (height - 4) / worldHeight;
+    const S = Math.min(scaleX, scaleY);
+    const cx = (width - worldWidth * S) / 2;
+    const cy = (height - worldHeight * S) / 2;
+    for (let i = 0; i < points.length; i++) {
+        const item = points[i];
+        ctx.fillStyle = item.transformIndex === 0 ? snapshot.m1FractalColour : snapshot.m2FractalColour;
+        const x = Math.floor(cx + (item.point[0] - region[0]) * S);
+        const y = Math.floor(cy + (item.point[1] - region[1]) * S);
+        if (x >= 0 && x < width && y >= 0 && y < height) {
+            ctx.fillRect(x, y, 1, 1);
+        }
+    }
+}
+function loadSnapshot(index) {
+    if (index < 0 || index >= timelineSnapshots.length) return;
+    window.isLoadingSnapshot = true;
+    const snapshot = timelineSnapshots[index];
+    window.M1.setState(snapshot.m1State);
+    window.M2.setState(snapshot.m2State);
+    $('fractal-points').value = snapshot.fractalPoints;
+    $('m1-fractal-colour').value = snapshot.m1FractalColour;
+    $('m2-fractal-colour').value = snapshot.m2FractalColour;
+    $('matrixInput').value = JSON.stringify(snapshot.matrices);
+    currentSnapshotIndex = index;
+    currentSnapshotPage = Math.floor(index / SNAPSHOTS_PER_PAGE);
+    updateTimelineUI();
+    generateFractal();
+    showStatus(`Loaded snapshot ${index + 1}`, 'success');
+    setTimeout(() => {
+        window.isLoadingSnapshot = false;
+    }, 100);
+}
+function onTimelineSliderChange() {
+    const index = parseInt($('timelineSlider').value);
+    if (index >= 0 && index < timelineSnapshots.length) {
+        loadSnapshot(index);
+    }
+}
+function onZoomSliderChange() {
+    zoomLevel = parseInt($('zoomSlider').value);
+    $('zoomValue').textContent = `${zoomLevel}x`;
+    generateFractal();
+}
+function goToPrevPage() {
+    if (currentSnapshotPage > 0) {
+        currentSnapshotPage--;
+        updateTimelineUI();
+    }
+}
+function goToNextPage() {
+    const totalPages = Math.ceil(timelineSnapshots.length / SNAPSHOTS_PER_PAGE);
+    if (currentSnapshotPage < totalPages - 1) {
+        currentSnapshotPage++;
+        updateTimelineUI();
+    }
+}
+function initApp() {
+    const M1 = initMatrixControls('m1');
+    const M2 = initMatrixControls('m2');
+    window.M1 = M1;
+    window.M2 = M2;
+    $('m1-reset').addEventListener('click', () => M1.setDefaults());
+    $('m2-reset').addEventListener('click', () => M2.setDefaults());
+    $('importBtn').addEventListener('click', importMatrix);
+    $('copyBtn').addEventListener('click', copyMatrix);
+    $('fractal-points').addEventListener('input', generateFractal);
+    $('m1-fractal-colour').addEventListener('input', generateFractal);
+    $('m2-fractal-colour').addEventListener('input', generateFractal);
+    $('clearTimeline').addEventListener('click', clearTimeline);
+    $('timelineSlider').addEventListener('input', onTimelineSliderChange);
+    $('zoomSlider').value = zoomLevel;
+    $('zoomSlider').addEventListener('input', onZoomSliderChange);
+    $('zoomValue').textContent = `${zoomLevel}x`;
+    $('timelinePrevBtn').addEventListener('click', goToPrevPage);
+    $('timelineNextBtn').addEventListener('click', goToNextPage);
+    setTimeout(() => {
+        importMatrix();
+    }, 100);
+}
+window.addEventListener('load', initApp);
+window.addEventListener('resize', () => {
+    if (window.M1) window.M1.scheduleDraw();
+    if (window.M2) window.M2.scheduleDraw();
+    generateFractal();
+});
+</script>
+</body>
+</html>
