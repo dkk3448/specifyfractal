@@ -97,6 +97,7 @@
              aspect-ratio: 1 / 1;
              width: 100%;
              margin-bottom: 5px;
+             position: relative;
         }
         .card-header {
             display: flex;
@@ -120,7 +121,7 @@
             align-items: center;
             flex-wrap: wrap;
         }
-        .reset-btn, .import-btn, .copy-btn {
+        .reset-btn, .import-btn, .copy-btn, .link-btn {
             background: #222;
             color: white;
             padding: 0.5rem 0.75rem;
@@ -135,12 +136,61 @@
         .copy-btn {
             background: #28a745;
         }
+        .link-btn {
+            background: #6f42c1;
+        }
+        .link-btn.active {
+            background: #8a63d2;
+            box-shadow: 0 0 0 2px rgba(111, 66, 193, 0.3);
+        }
         #fractalCanvas {
             border: 1px solid #ccc;
             width: 100%;
             height: 100%;
             background: white;
             border-radius: 4px;
+        }
+        .sigma-status {
+            margin-top: 0.25rem;
+            padding: 0.6rem 0.8rem;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.85rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            max-width: calc(100% - 20px);
+            z-index: 100;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            word-wrap: break-word;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .sigma-status.visible {
+            opacity: 1;
+        }
+        .sigma-status.success {
+            background-color: rgba(223, 240, 216, 0.95);
+            color: #3c763d;
+            border: 1px solid rgba(214, 233, 198, 0.9);
+        }
+        .sigma-status.error {
+            background-color: rgba(242, 222, 222, 0.95);
+            color: #a94442;
+            border: 1px solid rgba(235, 204, 209, 0.9);
+        }
+        .sigma-status.warning {
+            background-color: rgba(252, 248, 227, 0.95);
+            color: #8a6d3b;
+            border: 1px solid rgba(250, 235, 204, 0.9);
         }
         .status {
             margin-top: 0.25rem;
@@ -155,22 +205,28 @@
             right: 0.5rem;
             max-width: 300px;
             z-index: 100;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            word-wrap: break-word;
         }
         .status.visible {
             opacity: 1;
         }
-        .success {
+        .status.success {
             background-color: #dff0d8;
             color: #3c763d;
             border: 1px solid #d6e9c6;
         }
-        .error {
+        .status.error {
             background-color: #f2dede;
             color: #a94442;
             border: 1px solid #ebccd1;
+        }
+        .status.warning {
+            background-color: #fcf8e3;
+            color: #8a6d3b;
+            border: 1px solid #faebcc;
         }
         textarea {
             width: 100%;
@@ -486,6 +542,21 @@
             border-radius: 2px;
             pointer-events: none;
         }
+        .transformations-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .transformations-header {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 0.5rem;
+        }
+        .link-container {
+            display: flex;
+            justify-content: center;
+            margin: 0.5rem 0;
+        }
     </style>
 </head>
 <body>
@@ -532,135 +603,158 @@
         </div>
     </div>
     <div class="right-panel">
-        <div>
-            <div class="section-header">
-                <div class="section-title">Transformation 1 - U · Σ · Vᵀ</div>
-                <div class="matrix-controls">
-                    <div class="control">
-                        <label for="m1-colour">Colour:</label>
-                        <input type="color" id="m1-colour" value="#000000">
-                    </div>
-                    <button class="reset-btn" id="m1-reset">Reset M1</button>
-                </div>
-            </div>
-            <div class="matrix-row">
-                <div class="card u-card" data-tile="m1-u" id="m1-u-card">
-                    <div class="card-header">
-                        <div class="card-title">U (rotate)</div>
-                    </div>
-                    <div class="canvas-wrapper"><canvas id="m1-u-canvas"></canvas></div>
-                    <div class="input-controls u-controls" id="m1-u-controls">
-                        <div class="input-row">
-                            <label>Angle:</label>
-                            <input id="m1-u-angle" type="number" min="-360" max="360" step="1" value="0" />
+        <div class="transformations-container">
+            <div>
+                <div class="section-header">
+                    <div class="section-title">Transformation 1 - U · Σ · Vᵀ</div>
+                    <div class="matrix-controls">
+                        <div class="control">
+                            <label for="m1-colour">Colour:</label>
+                            <input type="color" id="m1-colour" value="#000000">
                         </div>
+                        <button class="reset-btn" id="m1-reset">Reset M1</button>
                     </div>
                 </div>
-                <div class="card" data-tile="m1-sigma">
-                    <div class="card-header">
-                        <div class="card-title">Σ (scale)</div>
-                    </div>
-                    <div class="canvas-wrapper"><canvas id="m1-sigma-canvas"></canvas></div>
-                    <div class="input-controls">
-                        <div class="sigma-controls">
-                            <div class="sigma-control">
-                                <label>σ₁:</label>
-                                <input id="m1-s1" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
-                            </div>
-                            <div class="sigma-control">
-                                <label>σ₂:</label>
-                                <input id="m1-s2" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                <div class="matrix-row">
+                    <div class="card u-card" data-tile="m1-u" id="m1-u-card">
+                        <div class="card-header">
+                            <div class="card-title">U (rotate)</div>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="m1-u-canvas"></canvas>
+                            <div id="m1-sigma-status" class="sigma-status"></div>
+                        </div>
+                        <div class="input-controls u-controls" id="m1-u-controls">
+                            <div class="input-row">
+                                <label>Angle:</label>
+                                <input id="m1-u-angle" type="number" min="-360" max="360" step="1" value="0" />
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="card" data-tile="m1-vt">
-                    <div class="card-header">
-                        <div class="card-title">Vᵀ (rotate)</div>
-                    </div>
-                    <div class="canvas-wrapper"><canvas id="m1-vt-canvas"></canvas></div>
-                    <div class="input-controls">
-                        <div class="input-row">
-                            <label>Angle:</label>
-                            <input id="m1-vt-angle" type="number" min="-360" max="360" step="1" value="0" />
+                    <div class="card" data-tile="m1-sigma">
+                        <div class="card-header">
+                            <div class="card-title">Σ (scale)</div>
                         </div>
-                    </div>
-                </div>
-            </div>
-            <div class="center-controls">
-                <div class="center-control">
-                    <label for="m1-tx">tx:</label>
-                    <input id="m1-tx" type="number" min="-10" max="10" step="0.5" value="-0.5" />
-                </div>
-                <div class="center-control">
-                    <label for="m1-ty">ty:</label>
-                    <input id="m1-ty" type="number" min="-10" max="10" step="0.5" value="0" />
-                </div>
-            </div>
-        </div>
-        <div>
-            <div class="section-header">
-                <div class="section-title">Transformation 2 -  U · Σ · Vᵀ</div>
-                <div class="matrix-controls">
-                    <div class="control">
-                        <label for="m2-colour">Colour:</label>
-                        <input type="color" id="m2-colour" value="#1f6feb">
-                    </div>
-                    <button class="reset-btn" id="m2-reset">Reset M2</button>
-                </div>
-            </div>
-            <div class="matrix-row">
-                <div class="card u-card" data-tile="m2-u" id="m2-u-card">
-                    <div class="card-header">
-                        <div class="card-title">U (rotate)</div>
-                    </div>
-                    <div class="canvas-wrapper"><canvas id="m2-u-canvas"></canvas></div>
-                    <div class="input-controls u-controls" id="m2-u-controls">
-                        <div class="input-row">
-                            <label>Angle:</label>
-                            <input id="m2-u-angle" type="number" min="-360" max="360" step="1" value="0" />
+                        <div class="canvas-wrapper">
+                            <canvas id="m1-sigma-canvas"></canvas>
+                            <div id="m1-sigma-status" class="sigma-status"></div>
                         </div>
-                    </div>
-                </div>
-                <div class="card" data-tile="m2-sigma">
-                    <div class="card-header">
-                        <div class="card-title">Σ (scale)</div>
-                    </div>
-                    <div class="canvas-wrapper"><canvas id="m2-sigma-canvas"></canvas></div>
-                    <div class="input-controls">
-                        <div class="sigma-controls">
-                            <div class="sigma-control">
-                                <label>σ₁:</label>
-                                <input id="m2-s1" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                        <div class="input-controls">
+                            <div class="sigma-controls">
+                                <div class="sigma-control">
+                                    <label>σ₁:</label>
+                                    <input id="m1-s1" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                                </div>
+                                <div class="sigma-control">
+                                    <label>σ₂:</label>
+                                    <input id="m1-s2" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                                </div>
                             </div>
-                            <div class="sigma-control">
-                                <label>σ₂:</label>
-                                <input id="m2-s2" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                        </div>
+                    </div>
+                    <div class="card" data-tile="m1-vt">
+                        <div class="card-header">
+                            <div class="card-title">Vᵀ (rotate)</div>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="m1-vt-canvas"></canvas>
+                            <div id="m1-sigma-status" class="sigma-status"></div>
+                        </div>
+                        <div class="input-controls">
+                            <div class="input-row">
+                                <label>Angle:</label>
+                                <input id="m1-vt-angle" type="number" min="-360" max="360" step="1" value="0" />
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="card" data-tile="m2-vt">
-                    <div class="card-header">
-                        <div class="card-title">Vᵀ (rotate)</div>
+                <div class="center-controls">
+                    <div class="center-control">
+                        <label for="m1-tx">tx:</label>
+                        <input id="m1-tx" type="number" min="-10" max="10" step="0.5" value="-0.5" />
                     </div>
-                    <div class="canvas-wrapper"><canvas id="m2-vt-canvas"></canvas></div>
-                    <div class="input-controls">
-                        <div class="input-row">
-                            <label>Angle:</label>
-                            <input id="m2-vt-angle" type="number" min="-360" max="360" step="1" value="0" />
-                        </div>
+                    <div class="center-control">
+                        <label for="m1-ty">ty:</label>
+                        <input id="m1-ty" type="number" min="-10" max="10" step="0.5" value="0" />
                     </div>
                 </div>
             </div>
-            <div class="center-controls">
-                <div class="center-control">
-                    <label for="m2-tx">tx:</label>
-                    <input id="m2-tx" type="number" min="-10" max="10" step="0.5" value="0.5" />
+            <div class="link-container">
+                <button class="link-btn" id="linkBtn">Link T1→T2</button>
+            </div>
+            <div>
+                <div class="section-header">
+                    <div class="section-title">Transformation 2 -  U · Σ · Vᵀ</div>
+                    <div class="matrix-controls">
+                        <div class="control">
+                            <label for="m2-colour">Colour:</label>
+                            <input type="color" id="m2-colour" value="#1f6feb">
+                        </div>
+                        <button class="reset-btn" id="m2-reset">Reset M2</button>
+                    </div>
                 </div>
-                <div class="center-control">
-                    <label for="m2-ty">ty:</label>
-                    <input id="m2-ty" type="number" min="-10" max="10" step="0.5" value="0" />
+                <div class="matrix-row">
+                    <div class="card u-card" data-tile="m2-u" id="m2-u-card">
+                        <div class="card-header">
+                            <div class="card-title">U (rotate)</div>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="m2-u-canvas"></canvas>
+                            <div id="m2-sigma-status" class="sigma-status"></div>
+                        </div>
+                        <div class="input-controls u-controls" id="m2-u-controls">
+                            <div class="input-row">
+                                <label>Angle:</label>
+                                <input id="m2-u-angle" type="number" min="-360" max="360" step="1" value="0" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card" data-tile="m2-sigma">
+                        <div class="card-header">
+                            <div class="card-title">Σ (scale)</div>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="m2-sigma-canvas"></canvas>
+                            <div id="m2-sigma-status" class="sigma-status"></div>
+                        </div>
+                        <div class="input-controls">
+                            <div class="sigma-controls">
+                                <div class="sigma-control">
+                                    <label>σ₁:</label>
+                                    <input id="m2-s1" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                                </div>
+                                <div class="sigma-control">
+                                    <label>σ₂:</label>
+                                    <input id="m2-s2" type="number" min="0" max="0.9999" step="0.0001" value="0.7000" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card" data-tile="m2-vt">
+                        <div class="card-header">
+                            <div class="card-title">Vᵀ (rotate)</div>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="m2-vt-canvas"></canvas>
+                            <div id="m2-sigma-status" class="sigma-status"></div>
+                        </div>
+                        <div class="input-controls">
+                            <div class="input-row">
+                                <label>Angle:</label>
+                                <input id="m2-vt-angle" type="number" min="-360" max="360" step="1" value="0" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="center-controls">
+                    <div class="center-control">
+                        <label for="m2-tx">tx:</label>
+                        <input id="m2-tx" type="number" min="-10" max="10" step="0.5" value="0.5" />
+                    </div>
+                    <div class="center-control">
+                        <label for="m2-ty">ty:</label>
+                        <input id="m2-ty" type="number" min="-10" max="10" step="0.5" value="0" />
+                    </div>
                 </div>
             </div>
         </div>
@@ -687,6 +781,7 @@
 </div>
 <script>
 const MAX_SIGMA = 0.9999;
+const MIN_SIGMA = 0;
 const SIGMA_PRECISION = 4; 
 const SNAPSHOTS_PER_PAGE = 10;
 let zoomLevel = 10;
@@ -700,10 +795,31 @@ let draggedPoint = null;
 let timelineSnapshots = [];
 let currentSnapshotIndex = -1;
 let currentSnapshotPage = 0;
+let isLinked = false;
+let statusTimer = null;
+let suppressFractalStatus = false;
 function deg2rad(d){return d*Math.PI/180;}
 function rad2deg(r){return r*180/Math.PI;}
 function cos(d){return Math.cos(d);}
 function sin(d){return Math.sin(d);}
+function transposeMatrix(m) {
+    return [
+        [m[0][0], m[1][0]],
+        [m[0][1], m[1][1]]
+    ];
+}
+function multiply2x2(a, b) {
+    return [
+        [
+            a[0][0]*b[0][0] + a[0][1]*b[1][0],
+            a[0][0]*b[0][1] + a[0][1]*b[1][1]
+        ],
+        [
+            a[1][0]*b[0][0] + a[1][1]*b[1][0],
+            a[1][0]*b[0][1] + a[1][1]*b[1][1]
+        ]
+    ];
+}
 function makeCircle(n){
     const pts = [];
     for(let i=0;i<n;i++){
@@ -884,24 +1000,41 @@ function rotationMatrix(thetaDeg){
     return [[cos(r), -sin(r)],[sin(r), cos(r)]];
 }
 function svd2x2(A) {
-    const a = A[0][0], b = A[0][1], c = A[1][0], d = A[1][1];
-    const S = [[a*a + c*c, a*b + c*d], [a*b + c*d, b*b + d*d]];
-    const trace = S[0][0] + S[1][1];
-    const det = S[0][0]*S[1][1] - S[0][1]*S[1][0];
-    const lambda1 = (trace + Math.sqrt(Math.max(0, trace*trace - 4*det))) / 2;
-    const lambda2 = (trace - Math.sqrt(Math.max(0, trace*trace - 4*det))) / 2;
-    const sigma1 = Math.sqrt(lambda1);
-    const sigma2 = Math.sqrt(lambda2);
+    const a = A[0][0], b = A[0][1];
+    const c = A[1][0], d = A[1][1];
+    const ata11 = a*a + c*c;
+    const ata12 = a*b + c*d;
+    const ata22 = b*b + d*d;
+    const trace = ata11 + ata22;
+    const det = ata11 * ata22 - ata12 * ata12;
+    const discriminant = trace * trace - 4 * det;
+    const sqrtDisc = Math.sqrt(Math.max(0, discriminant));
+    const lambda1 = (trace + sqrtDisc) / 2;
+    const lambda2 = (trace - sqrtDisc) / 2;
+    const sigma1 = Math.sqrt(Math.max(0, lambda1));
+    const sigma2 = Math.sqrt(Math.max(0, lambda2));
     let V = [[1, 0], [0, 1]];
-    if (Math.abs(S[0][1]) > 1e-10) {
-        const angle = 0.5 * Math.atan2(2*S[0][1], S[0][0] - S[1][1]);
-        V = [[Math.cos(angle), -Math.sin(angle)], [Math.sin(angle), Math.cos(angle)]];
+    if (Math.abs(ata12) > 1e-10) {
+        const theta = 0.5 * Math.atan2(2 * ata12, ata11 - ata22);
+        V = [[Math.cos(theta), -Math.sin(theta)],
+             [Math.sin(theta), Math.cos(theta)]];
     }
-    const U = [
-        [(a*V[0][0] + b*V[0][1]) / sigma1, (a*V[1][0] + b*V[1][1]) / sigma2],
-        [(c*V[0][0] + d*V[0][1]) / sigma1, (c*V[1][0] + d*V[1][1]) / sigma2]
-    ];
-    const detU = U[0][0]*U[1][1] - U[0][1]*U[1][0];
+    let U = [[0, 0], [0, 0]];
+    if (sigma1 > 1e-10) {
+        U[0][0] = (a * V[0][0] + b * V[1][0]) / sigma1;
+        U[1][0] = (c * V[0][0] + d * V[1][0]) / sigma1;
+    } else {
+        U[0][0] = 1;
+        U[1][0] = 0;
+    }
+    if (sigma2 > 1e-10) {
+        U[0][1] = (a * V[0][1] + b * V[1][1]) / sigma2;
+        U[1][1] = (c * V[0][1] + d * V[1][1]) / sigma2;
+    } else {
+        U[0][1] = -U[1][0];
+        U[1][1] = U[0][0];
+    }
+    const detU = U[0][0] * U[1][1] - U[0][1] * U[1][0];
     if (detU < 0) {
         U[0][1] = -U[0][1];
         U[1][1] = -U[1][1];
@@ -910,28 +1043,44 @@ function svd2x2(A) {
     }
     const uAngle = Math.atan2(U[1][0], U[0][0]);
     const vAngle = Math.atan2(V[1][0], V[0][0]);
-    return { U, Sigma: [sigma1, sigma2], V, uAngle: rad2deg(uAngle), vAngle: rad2deg(vAngle) };
+    return { 
+        U, 
+        Sigma: [sigma1, sigma2], 
+        V, 
+        uAngle: rad2deg(uAngle), 
+        vAngle: rad2deg(vAngle) 
+    };
 }
 function getCurrentMatrices() {
-    const s1_1 = Math.min(MAX_SIGMA, parseFloat($('m1-s1').value));
-    const s2_1 = Math.min(MAX_SIGMA, parseFloat($('m1-s2').value));
+    const s1_1 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, parseFloat($('m1-s1').value)));
+    const s2_1 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, parseFloat($('m1-s2').value)));
     const vt1 = rotationMatrix(parseFloat($('m1-vt-angle').value));
     const u1 = rotationMatrix(parseFloat($('m1-u-angle').value));
     const tx1 = translationPoints.m1.x;
     const ty1 = translationPoints.m1.y;
+    const v1 = rotationMatrix(-parseFloat($('m1-vt-angle').value));
+    const sigmaMat1 = [[s1_1, 0], [0, s2_1]];
+    const vtMatrix1 = transposeMatrix(v1);
+    const sigmaVT1 = multiply2x2(sigmaMat1, vtMatrix1);
+    const uv1 = multiply2x2(u1, sigmaVT1);
     const m1 = [
-        [u1[0][0]*s1_1*vt1[0][0]+u1[0][1]*s2_1*vt1[1][0], u1[0][0]*s1_1*vt1[0][1]+u1[0][1]*s2_1*vt1[1][1], tx1],
-        [u1[1][0]*s1_1*vt1[0][0]+u1[1][1]*s2_1*vt1[1][0], u1[1][0]*s1_1*vt1[0][1]+u1[1][1]*s2_1*vt1[1][1], ty1]
+        [uv1[0][0], uv1[0][1], tx1],
+        [uv1[1][0], uv1[1][1], ty1]
     ];
-    const s1_2 = Math.min(MAX_SIGMA, parseFloat($('m2-s1').value));
-    const s2_2 = Math.min(MAX_SIGMA, parseFloat($('m2-s2').value));
+    const s1_2 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, parseFloat($('m2-s1').value)));
+    const s2_2 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, parseFloat($('m2-s2').value)));
     const vt2 = rotationMatrix(parseFloat($('m2-vt-angle').value));
     const u2 = rotationMatrix(parseFloat($('m2-u-angle').value));
     const tx2 = translationPoints.m2.x;
     const ty2 = translationPoints.m2.y;
+    const v2 = rotationMatrix(-parseFloat($('m2-vt-angle').value));
+    const sigmaMat2 = [[s1_2, 0], [0, s2_2]];
+    const vtMatrix2 = transposeMatrix(v2);
+    const sigmaVT2 = multiply2x2(sigmaMat2, vtMatrix2);
+    const uv2 = multiply2x2(u2, sigmaVT2);
     const m2 = [
-        [u2[0][0]*s1_2*vt2[0][0]+u2[0][1]*s2_2*vt2[1][0], u2[0][0]*s1_2*vt2[0][1]+u2[0][1]*s2_2*vt2[1][1], tx2],
-        [u2[1][0]*s1_2*vt2[0][0]+u2[1][1]*s2_2*vt2[1][0], u2[1][0]*s1_2*vt2[0][1]+u2[1][1]*s2_2*vt2[1][1], ty2]
+        [uv2[0][0], uv2[0][1], tx2],
+        [uv2[1][0], uv2[1][1], ty2]
     ];
     return [m1, m2];
 }
@@ -1138,7 +1287,7 @@ function updateTranslationFromPoint(point, x, y, rect) {
     $(`${matrix}-ty`).value = ty.toFixed(4);
 }
 let fractalDebounceTimer;
-function generateFractal() {
+function generateFractal(suppressStatus = false) {
     clearTimeout(fractalDebounceTimer);
     fractalDebounceTimer = setTimeout(() => {
         try {
@@ -1148,20 +1297,41 @@ function generateFractal() {
             window.currentFractalPoints = points;
             drawPoints(points);
             saveSnapshot();
-            showStatus('Fractal updated', 'success');
+            if (!suppressStatus && !suppressFractalStatus) {
+                showStatus('Fractal updated', 'success', 3000);
+            }
         } catch (error) {
-            showStatus(`Error: ${error.message}`, 'error');
+            showStatus(`Error: ${error.message}`, 'error', 5000);
             console.error(error);
         }
     }, 100);
 }
-function showStatus(message, type) {
+function showStatus(message, type, duration = 5000) {
     const statusMessage = $('statusMessage');
+    if (statusTimer) {
+        clearTimeout(statusTimer);
+    }
     statusMessage.textContent = message;
     statusMessage.className = 'status ' + type + ' visible';
-    setTimeout(() => {
+    statusTimer = setTimeout(() => {
         statusMessage.className = 'status ' + type;
-    }, 2500);
+    }, duration);
+}
+function showSigmaAlert(canvasId, message, type, duration = 5000) {
+    const statusElements = document.querySelectorAll(`.canvas-wrapper canvas[id="${canvasId}"] + .sigma-status`);
+    if (statusElements.length === 0) {
+        console.warn(`No sigma status element found for canvas: ${canvasId}`);
+        return;
+    }
+    const statusElement = statusElements[0];
+    if (statusElement.timer) {
+        clearTimeout(statusElement.timer);
+    }
+    statusElement.textContent = message;
+    statusElement.className = 'sigma-status ' + type + ' visible';
+    statusElement.timer = setTimeout(() => {
+        statusElement.className = 'sigma-status ' + type;
+    }, duration);
 }
 function importMatrix() {
     try {
@@ -1184,9 +1354,9 @@ function importMatrix() {
         checkSigmaValues('m1');
         checkSigmaValues('m2');
         generateFractal();
-        showStatus('Matrix imported successfully', 'success');
+        showStatus('Matrix imported successfully', 'success', 5000);
     } catch (error) {
-        showStatus(`Error parsing matrix: ${error.message}`, 'error');
+        showStatus(`Error parsing matrix: ${error.message}`, 'error', 5000);
     }
 }
 function copyMatrix() {
@@ -1194,13 +1364,13 @@ function copyMatrix() {
         const matrices = getCurrentMatrices();
         const matrixText = JSON.stringify(matrices);
         navigator.clipboard.writeText(matrixText).then(() => {
-            showStatus('Matrix copied to clipboard', 'success');
+            showStatus('Matrix copied to clipboard', 'success', 5000); 
         }).catch(err => {
             console.error('Failed to copy: ', err);
-            showStatus('Failed to copy matrix', 'error');
+            showStatus('Failed to copy matrix', 'error', 5000); 
         });
     } catch (error) {
-        showStatus(`Error copying matrix: ${error.message}`, 'error');
+        showStatus(`Error copying matrix: ${error.message}`, 'error', 5000); 
     }
 }
 function updateMatrixControls(prefix, svd) {
@@ -1209,10 +1379,18 @@ function updateMatrixControls(prefix, svd) {
     const s1Input = $(`${prefix}-s1`);
     const s2Input = $(`${prefix}-s2`);
     if (vtAngleInput && uAngleInput && s1Input && s2Input) {
-        vtAngleInput.value = svd.vAngle.toFixed(1);
+        vtAngleInput.value = (-svd.vAngle).toFixed(1);
         uAngleInput.value = svd.uAngle.toFixed(1);
-        s1Input.value = Math.min(MAX_SIGMA, svd.Sigma[0]).toFixed(SIGMA_PRECISION);
-        s2Input.value = Math.min(MAX_SIGMA, svd.Sigma[1]).toFixed(SIGMA_PRECISION);
+        let sigma1 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, svd.Sigma[0]));
+        let sigma2 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, svd.Sigma[1]));
+        if (sigma2 > sigma1) {
+            [sigma1, sigma2] = [sigma2, sigma1];
+            setTimeout(() => {
+                showSigmaAlert(`${prefix}-sigma-canvas`, `Swapped σ₁ and σ₂ to maintain σ₁ ≥ σ₂ for ${prefix.toUpperCase()}`, 'warning', 5000);
+            }, 100);
+        }
+        s1Input.value = sigma1.toFixed(SIGMA_PRECISION);
+        s2Input.value = sigma2.toFixed(SIGMA_PRECISION);
         if (window[prefix.toUpperCase()]) {
             window[prefix.toUpperCase()].scheduleDraw();
         }
@@ -1230,6 +1408,66 @@ function checkSigmaValues(prefix) {
         uControls.classList.remove('disabled');
         uCard.classList.remove('disabled');
     }
+}
+function validateSigmaInput(input, prefix, isS1 = true) {
+    let value = parseFloat(input.value);
+    if (isNaN(value)) {
+        showSigmaAlert(`${prefix}-sigma-canvas`, `Sigma value must be a number between ${MIN_SIGMA} and ${MAX_SIGMA}`, 'error', 5000);
+        input.value = isS1 ? '0.7000' : '0.7000';
+        return false;
+    }
+    if (value < MIN_SIGMA || value > MAX_SIGMA) {
+        showSigmaAlert(`${prefix}-sigma-canvas`, `Sigma value must be between ${MIN_SIGMA} and ${MAX_SIGMA}`, 'error', 5000);
+        input.value = value.toFixed(SIGMA_PRECISION);
+        return false;
+    }
+    return true;
+}
+function enforceSigmaOrder(prefix) {
+    const s1Input = $(`${prefix}-s1`);
+    const s2Input = $(`${prefix}-s2`);
+    let s1 = parseFloat(s1Input.value);
+    let s2 = parseFloat(s2Input.value);
+    if (!validateSigmaInput(s1Input, prefix, true) || !validateSigmaInput(s2Input, prefix, false)) {
+        return;
+    }
+    if (s2 > s1) {
+        suppressFractalStatus = true;
+        [s1, s2] = [s2, s1];
+        s1Input.value = s1.toFixed(SIGMA_PRECISION);
+        s2Input.value = s2.toFixed(SIGMA_PRECISION);
+        showSigmaAlert(`${prefix}-sigma-canvas`, `Swapped σ₁ and σ₂ to maintain σ₁ ≥ σ₂ for ${prefix.toUpperCase()}`, 'warning', 5000);
+        if (isLinked && prefix === 'm1') {
+            $('m2-s1').value = s1.toFixed(SIGMA_PRECISION);
+            $('m2-s2').value = s2.toFixed(SIGMA_PRECISION);
+            checkSigmaValues('m2');
+            if (window.M2) window.M2.scheduleDraw();
+        }
+        setTimeout(() => {
+            suppressFractalStatus = false;
+        }, 100);
+    }
+    checkSigmaValues(prefix);
+}
+function syncT1toT2() {
+    if (!isLinked) return;
+    suppressFractalStatus = true;
+    const m1VtAngle = parseFloat($('m1-vt-angle').value);
+    $('m2-vt-angle').value = m1VtAngle;
+    const m1UAngle = parseFloat($('m1-u-angle').value);
+    $('m2-u-angle').value = m1UAngle;
+    const m1S1 = parseFloat($('m1-s1').value);
+    const m1S2 = parseFloat($('m1-s2').value);
+    $('m2-s1').value = m1S1.toFixed(SIGMA_PRECISION);
+    $('m2-s2').value = m1S2.toFixed(SIGMA_PRECISION);
+    checkSigmaValues('m2');
+    if (window.M2) {
+        window.M2.scheduleDraw();
+    }
+    showStatus('T1 parameters synced to T2', 'success', 5000);
+    setTimeout(() => {
+        suppressFractalStatus = false;
+    }, 100);
 }
 function setupInteractiveCanvas(canvasId, type, updateCallback) {
     const canvas = $(canvasId);
@@ -1335,6 +1573,15 @@ function setupInteractiveCanvas(canvasId, type, updateCallback) {
             const angleInput = $(canvasId.replace('-canvas', '-angle'));
             const angleDeg = rad2deg(Math.atan2(mathCoords.y, mathCoords.x));
             angleInput.value = Math.round(angleDeg);
+            if (isLinked && canvasId.includes('m1')) {
+                if (canvasId.includes('vt')) {
+                    $('m2-vt-angle').value = Math.round(angleDeg);
+                    if (window.M2) window.M2.scheduleDraw();
+                } else if (canvasId.includes('u')) {
+                    $('m2-u-angle').value = Math.round(angleDeg);
+                    if (window.M2) window.M2.scheduleDraw();
+                }
+            }
         } else if (type === 'sigma') {
             const s1Input = $(canvasId.replace('-sigma-canvas', '-s1'));
             const s2Input = $(canvasId.replace('-sigma-canvas', '-s2'));
@@ -1344,12 +1591,22 @@ function setupInteractiveCanvas(canvasId, type, updateCallback) {
             const vtAngleRad = deg2rad(vtAngle);
             if (currentPoint === 'sigma1') {
                 const projection = mathCoords.x * Math.cos(vtAngleRad) + mathCoords.y * Math.sin(vtAngleRad);
-                const s1 = Math.min(MAX_SIGMA, Math.max(0, Math.abs(projection)));
+                const s1 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, Math.abs(projection)));
                 s1Input.value = s1.toFixed(SIGMA_PRECISION);
+                enforceSigmaOrder(canvasId.includes('m1') ? 'm1' : 'm2');
+                if (isLinked && canvasId.includes('m1')) {
+                    enforceSigmaOrder('m2');
+                    if (window.M2) window.M2.scheduleDraw();
+                }
             } else if (currentPoint === 'sigma2') {
                 const projection = -mathCoords.x * Math.sin(vtAngleRad) + mathCoords.y * Math.cos(vtAngleRad);
-                const s2 = Math.min(MAX_SIGMA, Math.max(0, Math.abs(projection)));
+                const s2 = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, Math.abs(projection)));
                 s2Input.value = s2.toFixed(SIGMA_PRECISION);
+                enforceSigmaOrder(canvasId.includes('m1') ? 'm1' : 'm2');
+                if (isLinked && canvasId.includes('m1')) {
+                    enforceSigmaOrder('m2');
+                    if (window.M2) window.M2.scheduleDraw();
+                }
             }
             const prefix = canvasId.includes('m1') ? 'm1' : 'm2';
             checkSigmaValues(prefix);
@@ -1384,31 +1641,63 @@ function initMatrixControls(prefix){
     const vtInteractive = setupInteractiveCanvas(prefix + '-vt-canvas', 'rotation', scheduleDraw);
     const sigmaInteractive = setupInteractiveCanvas(prefix + '-sigma-canvas', 'sigma', scheduleDraw);
     const uInteractive = setupInteractiveCanvas(prefix + '-u-canvas', 'rotation', scheduleDraw);
-    [vtAngle, uAngle, s1, s2, colourPicker, txInput, tyInput].forEach(el => {
-        el.addEventListener('input', () => {
-            if (el.id.includes('tx') || el.id.includes('ty')) {
-                const matrix = el.id.split('-')[0];
-                let tx = parseFloat($(`${matrix}-tx`).value);
-                let ty = parseFloat($(`${matrix}-ty`).value);
-                tx = Math.max(-10.0, Math.min(10.0, tx));
-                ty = Math.max(-10.0, Math.min(10.0, ty));
-                $(`${matrix}-tx`).value = tx;
-                $(`${matrix}-ty`).value = ty;
-                translationPoints[matrix].x = tx;
-                translationPoints[matrix].y = ty;
+    const handleInput = (el) => {
+        if (el.id.includes('tx') || el.id.includes('ty')) {
+            const matrix = el.id.split('-')[0];
+            let tx = parseFloat($(`${matrix}-tx`).value);
+            let ty = parseFloat($(`${matrix}-ty`).value);
+            tx = Math.max(-10.0, Math.min(10.0, tx));
+            ty = Math.max(-10.0, Math.min(10.0, ty));
+            $(`${matrix}-tx`).value = tx;
+            $(`${matrix}-ty`).value = ty;
+            translationPoints[matrix].x = tx;
+            translationPoints[matrix].y = ty;
+        }
+        if (el.id.includes('s1') || el.id.includes('s2')) {
+            const isS1 = el.id.includes('s1');
+            if (!validateSigmaInput(el, prefix, isS1)) {
+                return;
             }
-            if (el.id.includes('s1') || el.id.includes('s2')) {
-                checkSigmaValues(prefix);
+            enforceSigmaOrder(prefix);
+            checkSigmaValues(prefix);
+            if (isLinked && prefix === 'm1') {
+                const m2Prefix = 'm2';
+                enforceSigmaOrder(m2Prefix);
+                checkSigmaValues(m2Prefix);
+                if (window.M2) window.M2.scheduleDraw();
             }
-            scheduleDraw();
-            generateFractal();
-        });
+        }
+        if (el.id.includes('vt-angle') || el.id.includes('u-angle')) {
+            if (isLinked && prefix === 'm1') {
+                const m2Prefix = 'm2';
+                if (el.id.includes('vt-angle')) {
+                    const angleValue = parseFloat($('m1-vt-angle').value);
+                    $('m2-vt-angle').value = angleValue;
+                    if (window.M2) window.M2.scheduleDraw();
+                } else if (el.id.includes('u-angle')) {
+                    const angleValue = parseFloat($('m1-u-angle').value);
+                    $('m2-u-angle').value = angleValue;
+                    if (window.M2) window.M2.scheduleDraw();
+                }
+            }
+        }
+        scheduleDraw();
+        generateFractal();
+    };
+    [vtAngle, uAngle, colourPicker, txInput, tyInput].forEach(el => {
+        el.addEventListener('input', () => handleInput(el));
+    });
+    s1.addEventListener('input', () => {
+        handleInput(s1);
+    });
+    s2.addEventListener('input', () => {
+        handleInput(s2);
     });
     function draw(){
         const mainColour = colourPicker.value;
         const Vt = rotationMatrix(parseFloat(vtAngle.value));
-        const s1v = Math.min(MAX_SIGMA, parseFloat(s1.value));
-        const s2v = Math.min(MAX_SIGMA, parseFloat(s2.value));
+        const s1v = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, parseFloat(s1.value)));
+        const s2v = Math.min(MAX_SIGMA, Math.max(MIN_SIGMA, parseFloat(s2.value)));
         const scaled = scaleSigma(s1v, s2v, basePoints);
         const afterSigma = applyMat2x2(Vt, scaled);
         const U = rotationMatrix(parseFloat(uAngle.value));
@@ -1527,7 +1816,8 @@ function saveSnapshot() {
         m2State: m2State,
         fractalPoints: parseInt($('fractal-points').value),
         m1FractalColour: $('m1-fractal-colour').value,
-        m2FractalColour: $('m2-fractal-colour').value
+        m2FractalColour: $('m2-fractal-colour').value,
+        isLinked: isLinked
     };
     const lastSnapshot = timelineSnapshots[timelineSnapshots.length - 1];
     const isDuplicate = lastSnapshot && 
@@ -1544,7 +1834,7 @@ function clearTimeline() {
     currentSnapshotIndex = -1;
     currentSnapshotPage = 0;
     updateTimelineUI();
-    showStatus('Timeline cleared', 'success');
+    showStatus('Timeline cleared', 'success', 5000);
 }
 function updateTimelineUI() {
     const slider = $('timelineSlider');
@@ -1627,11 +1917,17 @@ function loadSnapshot(index) {
     $('m1-fractal-colour').value = snapshot.m1FractalColour;
     $('m2-fractal-colour').value = snapshot.m2FractalColour;
     $('matrixInput').value = JSON.stringify(snapshot.matrices);
+    if (snapshot.isLinked !== undefined) {
+        isLinked = snapshot.isLinked;
+        const linkBtn = $('linkBtn');
+        linkBtn.classList.toggle('active', isLinked);
+        linkBtn.textContent = isLinked ? 'Unlink T1→T2' : 'Link T1→T2';
+    }
     currentSnapshotIndex = index;
     currentSnapshotPage = Math.floor(index / SNAPSHOTS_PER_PAGE);
     updateTimelineUI();
     generateFractal();
-    showStatus(`Loaded snapshot ${index + 1}`, 'success');
+    showStatus(`Loaded snapshot ${index + 1}`, 'success', 5000);
     setTimeout(() => {
         window.isLoadingSnapshot = false;
     }, 100);
@@ -1660,6 +1956,23 @@ function goToNextPage() {
         updateTimelineUI();
     }
 }
+function toggleLink() {
+    isLinked = !isLinked;
+    const linkBtn = $('linkBtn');
+    linkBtn.classList.toggle('active', isLinked);
+    linkBtn.textContent = isLinked ? 'Unlink T1→T2' : 'Link T1→T2';
+    if (isLinked) {
+        suppressFractalStatus = true;
+        syncT1toT2();
+        showStatus('T1 and T2 linked - T1 controls will sync to T2', 'success', 5000);
+        setTimeout(() => {
+            suppressFractalStatus = false;
+        }, 100);
+    } else {
+        showStatus('T1 and T2 unlinked', 'success', 5000);
+    }
+    generateFractal();
+}
 function initApp() {
     const M1 = initMatrixControls('m1');
     const M2 = initMatrixControls('m2');
@@ -1669,6 +1982,7 @@ function initApp() {
     $('m2-reset').addEventListener('click', () => M2.setDefaults());
     $('importBtn').addEventListener('click', importMatrix);
     $('copyBtn').addEventListener('click', copyMatrix);
+    $('linkBtn').addEventListener('click', toggleLink);
     $('fractal-points').addEventListener('input', generateFractal);
     $('m1-fractal-colour').addEventListener('input', generateFractal);
     $('m2-fractal-colour').addEventListener('input', generateFractal);
